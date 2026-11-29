@@ -124,3 +124,7 @@ Purpose, rules and open items as above: pure logic lives in `src/core/`; no new 
 - Measured with CTranslate2 + M2M100 418M int8 in WSL (measurement only): three short sentences, Japanese→English and English→19 languages, visually judged; a per-language table is in the README. The first run was invalid (missing `</s>`), redone. Major languages are usable for everyday sentences; **weak: Bengali, Swahili, Tamil, Spanish**. Short sentences and visual judgment only; long text and numeric scores are not done.
 - Added `polishTranslation` (fixes a missing space after "!" and lowercase sentence starts; skipped for CJK/Thai etc.); 21 unit tests pass.
 - The GitHub Release is still waiting for the user's own confirmation (not created).
+
+## 2026-11-29(2) 長文の翻訳を追加測定 / Longer-text translation check
+- 英→9言語で3文(約300字)を測定(1.9〜4.1秒)。中・独・仏は良好、技術用語の誤訳(依存症・移動・migogoro)が主な弱点。README に追記。文ごとの分割訳は未実装・未測定。
+- Measured a 3-sentence (~300 chars) text from English into 9 languages (1.9–4.1 s). Chinese, German and French are good; technical-term errors are the main weakness. Added to the README. Sentence-wise splitting is neither implemented nor measured.
