@@ -4,7 +4,7 @@ import { Conversation, Turn } from './core/chat';
 import { extractText, fileKind } from './core/extract';
 import { ocrImages } from './core/ocr';
 import { TECHS, LEVELS, LevelId, Survey, detectTechs, resolveTechList, techLabel, surveyInstruction, newSurvey, parseSurvey } from './core/survey';
-import { Language, EnglishLevel, findLanguage, LANGUAGES, buildTranslateRequest, parseTranslateResponse, looksPoor, translateKeepingCode, englishCafeSystem, parseCafeReply } from './core/translate';
+import { Language, EnglishLevel, findLanguage, LANGUAGES, buildTranslateRequest, parseTranslateResponse, looksPoor, polishTranslation, translateKeepingCode, englishCafeSystem, parseCafeReply } from './core/translate';
 import { Stage, STAGES, learningInstruction, checkFetchUrl, htmlToText, projectDir, slugify, importHeader } from './core/project';
 import { redact as redactSecrets } from './core/redact';
 import { ACTIONS, ActionId, extractCodeBlock, replaceLines } from './core/actions';
@@ -291,7 +291,8 @@ async function translateOne(ctx: vscode.ExtensionContext, text: string, target: 
         if (p === 'aruaru' && res.status === 404 && !fallbackProvider()) vscode.window.showWarningMessage(explainError(404, '', 'aruaru'));
         return undefined;
       }
-      return parseTranslateResponse(p, await res.json()) ?? undefined;
+      const out = parseTranslateResponse(p, await res.json());
+      return out ? polishTranslation(out, target) : undefined;
     } catch {
       return undefined;
     }

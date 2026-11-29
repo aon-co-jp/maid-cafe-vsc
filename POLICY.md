@@ -55,3 +55,13 @@
 ## 2026-11-27 無料AIのログイン(メールのワンタイムパスワード) / Free AI login (e-mail one-time code)
 **日本語**: 既定の `https://maid-cafe.tokyo` では、無料AI(翻訳・回答・OCR)はログイン必須の門 `/openenglish.AiGate/<Method>` を通る(`src/core/aigate.ts`)。初回や期限切れ(401)のときは、メールアドレス入力→届いたコード入力の画面が出て、トークンは VS Code の SecretStorage に保存、同じ要求を1回だけやり直す。混雑(503)のときは Retry-After の秒数を添えて案内する。コマンド「Maid Cafe: 無料AIにログイン/ログアウト」。手元の aruaru-llm(localhost / 127.0.0.1)は従来どおり直接 `/aruaru_llm.Llm/*` を呼ぶ。試験: 単体20件・VS Code 結合7件成功、本番へ未ログインで送ると401を実測。**実メールでのログインの通しは未確認**(サーバー側の門は open-english の記録を参照)。
 **English**: With the default `https://maid-cafe.tokyo`, the free AI (translate, answer, OCR) goes through the login gate `/openenglish.AiGate/<Method>` (`src/core/aigate.ts`). On first use or expiry (401) you are asked for your e-mail and then the code that arrives; the token is kept in VS Code SecretStorage and the request is retried once. When the server is busy (503) a message shows the Retry-After wait. Commands: "Maid Cafe: Log in to / Log out of the free AI". A local aruaru-llm (localhost / 127.0.0.1) is still called directly at `/aruaru_llm.Llm/*`. Tests: 20 unit and 7 VS Code integration tests pass; an unauthenticated request to production returns 401 (measured). **A full login with a real e-mail is unverified** (the server gate is documented in open-english).
+
+## 2026-11-29 翻訳品質の実測 / Translation quality measured
+### 日本語
+- WSL(CTranslate2 + M2M100 418M int8、測定専用)で、日→英と英→19言語の短文3つを訳して目視評価し、README に言語別の表を載せた。1回目は終端記号 `</s>` の付け忘れで無効、直して再測定。主要言語は日常文で実用、**弱い言語はベンガル・スワヒリ・タミル、西**。短文のみ・目視評価で、長文と数値評価は未実施。
+- 追加: `polishTranslation`(「!」後の空白抜け・文頭の小文字を直す後処理、CJK/タイ等は対象外)、単体21件成功。
+- GitHub Release は引き続きユーザー本人の確認待ち(未作成)。
+### English
+- Measured with CTranslate2 + M2M100 418M int8 in WSL (measurement only): three short sentences, Japanese→English and English→19 languages, visually judged; a per-language table is in the README. The first run was invalid (missing `</s>`), redone. Major languages are usable for everyday sentences; **weak: Bengali, Swahili, Tamil, Spanish**. Short sentences and visual judgment only; long text and numeric scores are not done.
+- Added `polishTranslation` (fixes a missing space after "!" and lowercase sentence starts; skipped for CJK/Thai etc.); 21 unit tests pass.
+- The GitHub Release is still waiting for the user's own confirmation (not created).

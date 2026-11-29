@@ -278,3 +278,10 @@ test('aigate: local goes direct, remote goes through the login gate', () => {
   assert.ok(explainError(401, '', 'aruaru').includes('Log in'));
   assert.ok(explainError(503, '', 'aruaru').includes('busy'));
 });
+
+test('polishTranslation fixes spacing and capitals but not CJK', () => {
+  const L = T.findLanguage;
+  assert.strictEqual(T.polishTranslation('Willkommen zurück!Was möchten Sie? ich komme.', L('de')), 'Willkommen zurück! Was möchten Sie? Ich komme.');
+  assert.strictEqual(T.polishTranslation('欢迎回来!今天', L('zh')), '欢迎回来!今天');
+  assert.strictEqual(T.polishTranslation('Bienvenido! ¿qué', L('es')), 'Bienvenido! ¿qué');
+});
