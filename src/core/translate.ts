@@ -178,3 +178,13 @@ export function parseCafeReply(reply: string): { maid: string; correction?: stri
   if (!maid) return { maid: reply.trim() };
   return { maid, correction: g('Correction'), ja: g('日本語') };
 }
+
+const NO_SPACE_SCRIPTS = new Set(['ja', 'zh', 'th', 'km', 'my']);
+
+/** M2M100 が出しがちな体裁の崩れを直す(「!」「?」の後の空白抜け、文頭の小文字)。意味は変えない。 */
+export function polishTranslation(text: string, target: Language): string {
+  if (NO_SPACE_SCRIPTS.has(target.code)) return text;
+  return text
+    .replace(/([!?。.])(?=\p{L})/gu, (m, p: string) => (p === '.' ? m : `${p} `))
+    .replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_m, a: string, b: string) => a + b.toUpperCase());
+}

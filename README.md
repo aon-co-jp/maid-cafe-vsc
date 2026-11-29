@@ -37,8 +37,33 @@ ITエンジニアの案件・求人マッチングのページ(フリーラン�
 ## 配布(プレビュー .vsix)
 `maid-cafe-vsc-0.2.0.vsix`(約10MB、署名なし): https://maid-cafe.tokyo/download/vsc/maid-cafe-vsc-0.2.0.vsix / SHA-256 `50c7a61b4709253fa2b2e6c100e09f4900653610ec2e376cce07a0e1ea6b49b0`(ダウンロードして一致を確認済み)。作り方: `npm run compile && npx @vscode/vsce package`。展開したパッケージで PDF/docx の読み込みが動くことを確認済み。旧 0.1.0 はサーバーの `vsc-backup/` に退避。**GitHub Release は未作成**(公開の操作なので、ユーザー本人の確認待ち)。
 
-## 翻訳品質の測定(試みと結果)
-測定を試みましたが**できていません**: 公式の M2M100 418M は PyTorch の約1.9GB の重みで、CTranslate2 形式への変換に torch が要ります。この環境は Python 3.14 で pip が無く、変換環境を用意できませんでした。したがって中・韓・西・仏・独・露・アラビア語などの**実際の訳の質は未測定**で、「強い/弱い言語」は書けません(推測では書きません)。測定は、`translate-worker` が動く環境(変換済みモデルのある VPS など)で `maidCafe.aruaruUrl` を向けて行う必要があります。弱い言語への備え(文字体系チェック+自分の鍵のAIへの自動切替)は実装済みで、切替の判定は単体試験済み、**実AIでの切替は未試験**(AI各社の鍵が無いため)。
+## 翻訳品質の実測(M2M100 418M int8、CPU、WSL)
+2026-11-29 に、WSL の CTranslate2 + M2M100 418M(MIT、測定専用)で、日→英と英→19言語の短文3つ(「サーバーを再起動してログを確認」「関数は2数の合計を返す…例外」「おかえりなさい、今日は何を飲みますか」)を訳しました。**これは短文3つだけの目視評価で、BLEU などの数値評価ではありません**。私が読める言語は内容を確認し、読めない言語(タイ・タミル・ベンガル・スワヒリ等)は構造や語の対応から判断しているので、精度は限定的です。最初の測定は入力の終端記号(`</s>`)の付け忘れで出力が壊れ、無効でした(直して再測定)。
+
+| 言語 / Language | 速度 / Speed | 所見 / Finding |
+| --- | --- | --- |
+| 日→英 ja→en | 0.4–0.6 s | 良い。誤りなし / good, no errors |
+| 中 zh | 0.5–1.1 s | 良い(log→「记录」、exception→「例外」は直訳気味)/ good (literal for log, exception) |
+| 韓 ko | 0.7–1.3 s | 概ね通じる。3文目は意味が変わった(「おかえり…何を飲む」→酒を飲みたいか)/ mostly fine; one sentence drifted in meaning |
+| 西 es | 0.9 s | **弱め**: ポルトガル語の混入(devolve)、「Welcome back」が「Bienvenido」に / **weak-ish**: Portuguese leakage, "back" dropped |
+| 仏 fr | 0.7–1.0 s | 通じる。「nombres」でなく「chiffres」、「est manqué」は誤り / understandable, small errors |
+| 独 de | 0.9–2.5 s | 良い。「!」の後の空白抜けは後処理で直す / good; missing space after "!" fixed by post-processing |
+| 露 ru | 1.1–1.3 s | 通じる。不定形(перезапустить)など硬い / understandable, stiff |
+| アラビア ar | 0.8–3.7 s | 1・2文目は良い。3文目は「?」が疑問符になり意味が変わった / sentences 1–2 good; 3rd changed to a question |
+| ヒンディー hi | 0.5–1.3 s | 良い / good |
+| 伊 it | 0.6–1.0 s | 通じる。「è mancato」は誤り、挨拶が複数形 / understandable, small errors |
+| 葡 pt | 0.7–1.4 s | 通じる / understandable |
+| トルコ tr | 0.8–1.1 s | 通じる / understandable |
+| ベトナム vi | 0.6–1.3 s | 通じる(log→「sổ ghi chép」)/ understandable |
+| タイ th | 0.6–2.4 s | 通じる(日本語話者の私は細部を判定できず)/ looks plausible (I cannot judge details) |
+| インドネシア id | 0.6–0.9 s | 良い / good |
+| ペルシャ fa | 1.0–1.5 s | 通じる。「?」が疑問符に変わる所あり / understandable; "!" became "?" once |
+| ウクライナ uk | 0.8–1.1 s | 通じる / understandable |
+| ベンガル bn | 0.6–2.6 s | **弱い**: log→「logo」の誤訳、3文目が崩れる / **weak**: log→"logo", 3rd sentence garbled |
+| スワヒリ sw | 0.6–4.4 s | **弱い**: function→「faida(利益)」など語の取り違え、1文目が崩れる / **weak**: wrong word choices, broken 1st sentence |
+| タミル ta | 0.8–1.7 s | **弱い/要確認**: 3文目「歓迎します」の意味が逆 / **weak/unclear**: 3rd sentence meaning wrong |
+
+**まとめ**: 主要言語(中・韓・独・仏・露・ヒンディー・インドネシア・日本語)は日常文なら実用になる品質。**弱い言語: ベンガル・スワヒリ・タミル**(低資源言語)、**西(ポルトガル語の混入)**。共通の弱点は ①技術用語の直訳(log→logo/records)、②「Welcome back」のような挨拶のニュアンス落ち、③「!」が「?」に化けることがある、④ 長文は未測定(速度は1文あたり約1秒、長いと数秒)。対策: 体裁の崩れ(「!」後の空白・文頭の小文字)は後処理で直す。弱い言語や重要な訳は `maidCafe.translateFallbackProvider` で自分の鍵のAIに切り替える。本番の aruaru-llm はこのワーカーを未設定で、GPT-2 で代用して訳にならない(2026-11-27 実測)ため、翻訳ワーカーの本番設定が前提。
 
 ## 通し試験と学習モードの質
 案件取り込み(URL・テキスト・md・docx・pdf)→要件→設計→タスク→デバッグ(差分適用)は、実VS Code の自動試験で通しで動作確認済みです(疑似AI)。学習モードは「Why」を求める指示を送ることまで確認済みで、**実際のAIが返す説明の質は未確認**です。
@@ -47,11 +72,11 @@ ITエンジニアの案件・求人マッチングのページ(フリーラン�
 初回起動時に「はじめてのガイド」(色つけ→質問→AI選択→案件取り込み→英会話)が開きます(コマンド **Open the getting-started guide** でいつでも)。コマンド名・説明は VS Code の表示言語に合わせて日本語/英語(`package.nls*.json`)。設定項目の説明と実行中のメッセージは**まだ英語のみ**です。
 
 ## 翻訳の質(正直に)
-- 第3言語は中・韓・西・仏・独・露・アラビア語などを含む約40言語から選べます。**実際の翻訳品質は未測定**: M2M100 の変換済みモデル(CTranslate2 形式)がこの環境になく、公開された aruaru-llm の翻訳経路も未公開のため、疑似サーバーでの動作試験のみです。**品質が弱い言語は測定後にここへ記載します**(一般に M2M100 418M は、英語と離れた低資源言語、長文、専門用語で弱い)。
+- 第3言語は中・韓・西・仏・独・露・アラビア語などを含む約40言語から選べます。実測結果は下の「翻訳品質の実測」を参照(弱い言語: ベンガル・スワヒリ・タミル、西)。
 - 品質が足りないときの備え(実装済み): 出力が空・原文のまま・極端な長さ・繰り返し・**期待する文字体系になっていない**(例: ロシア語を頼んだのにラテン文字のまま)なら、`maidCafe.translateFallbackProvider` の AI(自分の鍵)で自動的にやり直します。
 
 ## 未確認・未実施・未了(洗い出し)
-- 未確認: 各社の実 API(ChatGPT・Gemini・DeepSeek・Grok・Claude)への通信 / 公開された aruaru-llm(会話・翻訳とも。`maidCafe.aruaruUrl` 待ち)/ 翻訳品質(上記)/ マーケットプレイス公開と GitHub Release(`.vsix` は上記のとおり配布済み)。
+- 未確認: 各社の実 API(ChatGPT・Gemini・DeepSeek・Grok・Claude)への通信 / 公開された aruaru-llm(会話・翻訳とも。`maidCafe.aruaruUrl` 待ち)/ 長文の翻訳品質と、本番ワーカー経由の翻訳(上記は短文のみ)/ マーケットプレイス公開と GitHub Release(`.vsix` は上記のとおり配布済み)。
 - 未了: ドラッグ&ドロップでの取り込み / 画像PDFのOCR / 設定の説明と実行時メッセージの日本語化 / 応答のストリーミング / 利用量と費用の表示 / 教室の課題を VS Code 内で自動採点 / 送信ログ / ローカルモデル / open-vsc-claude のスタック選択の移植(計画のみ)。
 
 ## 現状(正直な記録)
@@ -88,13 +113,15 @@ A VS Code extension: select code with the mouse or cursor, **mark it with any co
 
 **Distribution (preview .vsix)**: `maid-cafe-vsc-0.2.0.vsix` (about 10 MB, unsigned): https://maid-cafe.tokyo/download/vsc/maid-cafe-vsc-0.2.0.vsix, SHA-256 `50c7a61b4709253fa2b2e6c100e09f4900653610ec2e376cce07a0e1ea6b49b0` (downloaded and matched). Build: `npm run compile && npx @vscode/vsce package`. PDF/docx reading was verified from the unpacked package. The old 0.1.0 is kept in `vsc-backup/` on the server. **No GitHub Release is created yet** (it is a public action, waiting for the user's own confirmation).
 
-**Translation quality measurement (attempted, not achieved)**: the official M2M100 418M is a ~1.9 GB PyTorch checkpoint and conversion to CTranslate2 needs torch; this environment has Python 3.14 and no pip, so no conversion environment could be set up. The **real quality for Chinese, Korean, Spanish, French, German, Russian, Arabic etc. is therefore unmeasured**, and no "strong/weak" list is given (no guessing). Measuring needs an environment where `translate-worker` runs (e.g. a VPS with the converted model) with `maidCafe.aruaruUrl` pointed at it. The safety net for weak languages (writing-system check + automatic switch to your own provider key) is implemented; the decision logic is unit-tested, but a **real switch to a paid AI is untested** (no provider keys here).
+**Translation quality measured (M2M100 418M int8, CPU, WSL)**: on 2026-11-29, with CTranslate2 + M2M100 418M (MIT; measurement only) in WSL, I translated three short sentences (restart the server and check the log / a function returning a sum or raising an exception / "Welcome back, what would you like to drink?") from Japanese to English and from English to 19 languages. **This is a visual check of three short sentences, not a BLEU-style score.** I checked content in languages I can read; for the others (Thai, Tamil, Bengali, Swahili...) I judged structure and word correspondence only, so confidence is limited. My first run was invalid (the `</s>` end token was missing, output degenerated) and was redone.
+
+The per-language table is in the Japanese section above (speed 0.4–4.4 s per sentence, typically about 1 s). **Summary**: Chinese, Korean, German, French, Russian, Hindi, Indonesian and Japanese are usable for everyday sentences. **Weak: Bengali, Swahili, Tamil** (low-resource) and **Spanish (Portuguese leakage)**. Common weaknesses: literal technical terms (log → "logo"/"records"), lost nuance in greetings ("Welcome back"), "!" sometimes turning into "?", and long text is unmeasured. Mitigations: formatting glitches (missing space after "!", lowercase sentence start) are fixed by post-processing; for weak languages or important text switch to your own provider via `maidCafe.translateFallbackProvider`. Production aruaru-llm has no translate worker configured and falls back to GPT-2, which is not a translation (measured 2026-11-27), so production needs the worker configured.
 
 **End-to-end and learning mode**: import (URL, text, md, docx, pdf) → requirements → design → tasks → debug (diff apply) is verified end to end in real VS Code (mock AI). For learning mode, only that the "Why" instruction is sent is verified; the **quality of a real AI's explanations is unchecked**.
 
 **First-run guide and Japanese UI**: a getting-started walkthrough opens on first launch (also via *Open the getting-started guide*). Command names and descriptions follow VS Code's display language (Japanese/English, `package.nls*.json`); setting descriptions and runtime messages are **still English only**.
 
-**Translation quality (honest)**: about 40 third languages are selectable, including Chinese, Korean, Spanish, French, German, Russian and Arabic. **Real translation quality is not measured yet**: there is no converted M2M100 (CTranslate2) model in this environment and no public aruaru-llm translate route, so only mock-server behaviour is tested. Weak languages will be listed here once measured (M2M100 418M is generally weaker for low-resource languages, long text and jargon). Safety net (implemented): if the output is empty, unchanged, extreme in length, repetitive, or **not in the expected writing system** (e.g. Russian requested but Latin letters returned), it retries with `maidCafe.translateFallbackProvider` (your own key).
+**Translation quality (honest)**: about 40 third languages are selectable, including Chinese, Korean, Spanish, French, German, Russian and Arabic. See "Translation quality measured" below (weak: Bengali, Swahili, Tamil, Spanish). Safety net (implemented): if the output is empty, unchanged, extreme in length, repetitive, or **not in the expected writing system** (e.g. Russian requested but Latin letters returned), it retries with `maidCafe.translateFallbackProvider` (your own key).
 
 **Unverified / not done**: *unverified* — the real provider APIs; a public aruaru-llm (chat and translation, waiting for `maidCafe.aruaruUrl`); translation quality; marketplace publishing and a GitHub Release (the `.vsix` itself is distributed as above). *Not done* — drag-and-drop import, OCR for image PDFs, Japanese setting descriptions/runtime messages, streaming, usage/cost display, auto-graded school exercises, a sent-data log, local models, porting open-vsc-claude's stack picker (plan only).
 
