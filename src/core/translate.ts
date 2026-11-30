@@ -188,3 +188,13 @@ export function polishTranslation(text: string, target: Language): string {
     .replace(/([!?。.])(?=\p{L})/gu, (m, p: string) => (p === '.' ? m : `${p} `))
     .replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_m, a: string, b: string) => a + b.toUpperCase());
 }
+
+/** 文を区切る(。!?.の後。小数点・略語の「.」は空白が続くときだけ区切る)。M2M100 は長文より1文ずつの方が崩れにくい。 */
+export function splitSentences(text: string): string[] {
+  const out = text.match(/[^。！？!?]+[。！？!?]+["')」』]*|[^。！？!?]+$/g) ?? [text];
+  const res: string[] = [];
+  for (const chunk of out) {
+    for (const s of chunk.split(/(?<=[a-z0-9)]\.)\s+(?=[A-Z])/)) if (s.trim()) res.push(s.trim());
+  }
+  return res.length ? res : [text];
+}

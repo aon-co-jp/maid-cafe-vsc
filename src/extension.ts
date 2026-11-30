@@ -4,7 +4,7 @@ import { Conversation, Turn } from './core/chat';
 import { extractText, fileKind } from './core/extract';
 import { ocrImages } from './core/ocr';
 import { TECHS, LEVELS, LevelId, Survey, detectTechs, resolveTechList, techLabel, surveyInstruction, newSurvey, parseSurvey } from './core/survey';
-import { Language, EnglishLevel, findLanguage, LANGUAGES, buildTranslateRequest, parseTranslateResponse, looksPoor, polishTranslation, translateKeepingCode, englishCafeSystem, parseCafeReply } from './core/translate';
+import { Language, EnglishLevel, findLanguage, LANGUAGES, buildTranslateRequest, parseTranslateResponse, looksPoor, polishTranslation, splitSentences, translateKeepingCode, englishCafeSystem, parseCafeReply } from './core/translate';
 import { Stage, STAGES, learningInstruction, checkFetchUrl, htmlToText, projectDir, slugify, importHeader } from './core/project';
 import { redact as redactSecrets } from './core/redact';
 import { ACTIONS, ActionId, extractCodeBlock, replaceLines } from './core/actions';
@@ -284,7 +284,19 @@ async function translateOne(ctx: vscode.ExtensionContext, text: string, target: 
     const key = meta.needsKey ? ((await ctx.secrets.get(`maidCafe.key.${p}`)) ?? '') : '';
     if (meta.needsKey && !key) return undefined;
     const models = cfg().get<Record<string, string>>('models', {});
-    const req = buildTranslateRequest({ provider: p, key, model: models[p], aruaruUrl: cfg().get('aruaruUrl'), text, target });
+    if (p === 'aruaru') {
+      const parts: string[] = [];
+      for (const sent of splitSentences(text)) {
+        const r = await runOne(p, key, models[p], sent);
+        if (r === undefined) return undefined;
+        parts.push(r);
+      }
+      return parts.join(' ');
+    }
+    return runOne(p, key, models[p], text);
+  };
+  const runOne = async (p: ProviderId, key: string, model: string | undefined, text: string): Promise<string | undefined> => {
+    const req = buildTranslateRequest({ provider: p, key, model, aruaruUrl: cfg().get('aruaruUrl'), text, target });
     try {
       const res = await aiFetch(req.url, { method: 'POST', headers: req.headers, body: req.body, signal: AbortSignal.timeout(60000) });
       if (!res.ok) {
