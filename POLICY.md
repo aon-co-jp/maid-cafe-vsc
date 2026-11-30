@@ -69,3 +69,13 @@
 ## 2026-11-29(2) 長文の翻訳を追加測定 / Longer-text translation check
 - 英→9言語で3文(約300字)を測定(1.9〜4.1秒)。中・独・仏は良好、技術用語の誤訳(依存症・移動・migogoro)が主な弱点。README に追記。文ごとの分割訳は未実装・未測定。
 - Measured a 3-sentence (~300 chars) text from English into 9 languages (1.9–4.1 s). Chinese, German and French are good; technical-term errors are the main weakness. Added to the README. Sentence-wise splitting is neither implemented nor measured.
+
+## 2026-11-30 Release v0.2.0・文ごとの分割訳 / Release v0.2.0 and sentence-wise translation
+### 日本語
+- ユーザー本人の指示で GitHub Release v0.2.0 を作成(https://github.com/aon-co-jp/maid-cafe-vsc/releases/tag/v0.2.0 、.vsix の SHA-256 先頭 `50c7a61b4709253f` が配備済みと一致)。
+- 追加: `splitSentences`、無料AI(aruaru)の翻訳は1文ずつ訳して連結(有料AIは従来どおり一括)。単体22件成功。**分割で長文の質が上がるかは未測定**(WSL に前回のモデルが無く再測定できず)。
+- 未了: 本番 aruaru-llm の翻訳ワーカー設定(サーバー側の変更で、運営の判断が必要)、各社の実API確認(利用者の鍵が必要)、本物のAIでの学習モードの質。
+### English
+- Created GitHub Release v0.2.0 at the user's own instruction (hash prefix matches the deployed vsix).
+- Added `splitSentences`; the free AI (aruaru) translates sentence by sentence and joins (paid providers unchanged). 22 unit tests pass. **Whether splitting improves long text is unmeasured** (the earlier model is gone from WSL).
+- Still open: production aruaru-llm translate worker (server-side change needing the operator's decision), real provider APIs (need the user's keys), learning-mode quality with a real AI.

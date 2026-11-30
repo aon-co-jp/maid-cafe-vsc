@@ -285,3 +285,10 @@ test('polishTranslation fixes spacing and capitals but not CJK', () => {
   assert.strictEqual(T.polishTranslation('欢迎回来!今天', L('zh')), '欢迎回来!今天');
   assert.strictEqual(T.polishTranslation('Bienvenido! ¿qué', L('es')), 'Bienvenido! ¿qué');
 });
+
+test('splitSentences splits per sentence and keeps decimals', () => {
+  const { splitSentences } = require('../out/core/translate');
+  assert.deepEqual(splitSentences('Install it. Run npm test! Version 1.5 is ok?'), ['Install it.', 'Run npm test!', 'Version 1.5 is ok?']);
+  assert.deepEqual(splitSentences('サーバーを再起動して。ログを確認して。'), ['サーバーを再起動して。', 'ログを確認して。']);
+  assert.deepEqual(splitSentences('no end'), ['no end']);
+});
