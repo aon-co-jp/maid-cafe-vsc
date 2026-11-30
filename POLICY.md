@@ -91,3 +91,13 @@
 - **Splitting helped**: Japanese whole-text reversed the last sentence's meaning ("change the code before reading the log"); split was correct. Korean whole-text lost spaces after periods; Swahili whole-text broke the last sentence; Spanish imperatives became consistent. German, French, Hindi were about equal.
 - **Still wrong with splitting**: technical terms (ja: dependencies→"addiction", log→"logo"; ko: migrations→"immigration"; sw: "migration of people"). Splitting reduces meaning mix-ups but does not fix terminology; use `maidCafe.translateFallbackProvider` for important text.
 - Visual check on 3 sentences × 9 languages only; no numeric score.
+
+## 2026-12-01 Rust 化の着手(docx 抽出) / Rust port started (docx extraction)
+### 日本語
+- 目的: 脆弱性修正が頻繁に入る npm 依存(mammoth、pdf-parse に同梱の古い pdf.js)を減らすため、拡張の純粋な部品を Rust にする。**VS Code 拡張は実行側が JS なので、Rust は WASM にして呼ぶ方式**。RPoem/RPoRea は Web サーバーの枠組みで拡張には使わない(不要)。
+- 実測: `rust/`(crate `maid_core`、zip + quick-xml、unsafe なし)に `docx_to_text` を実装。`cargo test` 2件成功(非zipを拒否、実 spec.docx から本文を取得)。npm audit は現状 0 件。
+- **未完**: ① WASM ビルドは成功したが `wasm-bindgen` の出力が失敗(バージョン不一致の警告)、② `extract.ts` を mammoth から WASM へ切り替える作業と実 VS Code 試験、③ PDF の Rust 化(lopdf 等)、④ 他の core の移植。ループは期限(11-30 22:45)を過ぎたため停止。「Rust 化した」とはまだ言えない(docx の関数のみ、拡張へは未接続)。
+### English
+- Goal: cut npm dependencies that need frequent security fixes (mammoth, the old pdf.js bundled in pdf-parse) by moving pure parts to Rust. **The extension host runs JS, so Rust is compiled to WASM and called from JS.** RPoem/RPoRea are web-server frameworks and are not needed for an extension.
+- Measured: `rust/` (crate `maid_core`, zip + quick-xml, no unsafe) has `docx_to_text`; 2 `cargo test` pass (rejects non-zip, reads the real spec.docx). npm audit currently reports 0.
+- **Not done**: (1) the WASM build succeeded but `wasm-bindgen` output failed (version-mismatch warning), (2) switching `extract.ts` from mammoth to WASM plus a real VS Code test, (3) PDF in Rust (lopdf etc.), (4) porting the rest of core. The loop stopped after its deadline (11-30 22:45). It is not yet fair to say "ported to Rust": only the docx function exists and it is not wired into the extension.
