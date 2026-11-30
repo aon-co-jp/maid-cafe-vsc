@@ -138,3 +138,15 @@ Purpose, rules and open items as above: pure logic lives in `src/core/`; no new 
 - Created GitHub Release v0.2.0 at the user's own instruction (hash prefix matches the deployed vsix).
 - Added `splitSentences`; the free AI (aruaru) translates sentence by sentence and joins (paid providers unchanged). 22 unit tests pass. **Whether splitting improves long text is unmeasured** (the earlier model is gone from WSL).
 - Still open: production aruaru-llm translate worker (server-side change needing the operator's decision), real provider APIs (need the user's keys), learning-mode quality with a real AI.
+
+## 2026-11-30(2) 分割訳の実測(WSL) / Sentence-splitting measured (WSL)
+### 日本語
+- WSL(Python 3.14、pip を get-pip で `--target` に導入、ctranslate2 4.9.1、変換済み M2M100 418M = michaelfeil/ct2fast-m2m100_418M、license=mit)で、長文3文(約300字)を英→9言語に「一括」と「1文ずつ」で訳して比較した(速度は同程度の3〜7秒、目視評価)。
+- **分割のほうが良かった点**: 日本語は一括だと最後の文の意味が逆(「ログのエラーを読む前にコードを変更します」)になったが、分割では「変更する前に…読んでください」と正しくなった。韓国語は一括だと「。」の後の空白が抜け、スワヒリ語は一括で最後の文が崩れた。西語は分割で命令形が揃った。独・仏・ヒンディー語は同程度。
+- **分割でも残る欠点**: 技術用語の誤訳(日: dependencies→「依存症」、log→「ロゴ」、韓: migrations→「이민(移民)」、スワヒリ: uhamiaji(移住))。分割は意味の取り違えを減らすが、用語の問題は直らない。重要な訳は `maidCafe.translateFallbackProvider` を使う。
+- 3文×9言語の目視評価のみ(数値評価なし)。
+### English
+- In WSL (Python 3.14, pip bootstrapped with get-pip into `--target`, ctranslate2 4.9.1, converted M2M100 418M = michaelfeil/ct2fast-m2m100_418M, license mit) the 3-sentence (~300 chars) text was translated English→9 languages whole vs sentence by sentence (similar speed, 3–7 s; visual judgment).
+- **Splitting helped**: Japanese whole-text reversed the last sentence's meaning ("change the code before reading the log"); split was correct. Korean whole-text lost spaces after periods; Swahili whole-text broke the last sentence; Spanish imperatives became consistent. German, French, Hindi were about equal.
+- **Still wrong with splitting**: technical terms (ja: dependencies→"addiction", log→"logo"; ko: migrations→"immigration"; sw: "migration of people"). Splitting reduces meaning mix-ups but does not fix terminology; use `maidCafe.translateFallbackProvider` for important text.
+- Visual check on 3 sentences × 9 languages only; no numeric score.
