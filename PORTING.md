@@ -160,3 +160,19 @@ Purpose, rules and open items as above: pure logic lives in `src/core/`; no new 
 - Goal: cut npm dependencies that need frequent security fixes (mammoth, the old pdf.js bundled in pdf-parse) by moving pure parts to Rust. **The extension host runs JS, so Rust is compiled to WASM and called from JS.** RPoem/RPoRea are web-server frameworks and are not needed for an extension.
 - Measured: `rust/` (crate `maid_core`, zip + quick-xml, no unsafe) has `docx_to_text`; 2 `cargo test` pass (rejects non-zip, reads the real spec.docx). npm audit currently reports 0.
 - **Not done**: (1) the WASM build succeeded but `wasm-bindgen` output failed (version-mismatch warning), (2) switching `extract.ts` from mammoth to WASM plus a real VS Code test, (3) PDF in Rust (lopdf etc.), (4) porting the rest of core. The loop stopped after its deadline (11-30 22:45). It is not yet fair to say "ported to Rust": only the docx function exists and it is not wired into the extension.
+
+## 2026-12-12 docx 読み取りを Rust(WASM)へ・0.2.1 / docx reading moved to Rust (WASM), 0.2.1
+### 日本語
+- `extract.ts` の docx を mammoth から Rust crate `maid_core`(`rust/`、WASM、`wasm/` に生成物をコミット)へ切り替え、mammoth を依存から外した。wasm-bindgen の失敗は crate 側を `=0.2.126`(CLI と同じ)に固定して解消。
+- `cargo audit` が quick-xml 0.36.2 に高(RUSTSEC-2026-0194/0195、メモリ枯渇)を報告 → 0.41 へ上げ、新 API(実体参照は別イベント)に合わせ、`&amp; &lt; &#x…;` を保つ試験を追加。再監査で脆弱性なし(出力に警告のみ)。
+- 実測: `cargo test` 3件、`npm test` 23件(Rust 経由の docx 読み込みと不正入力の拒否を含む)、実 VS Code 7件が成功。.vsix 0.2.1(8.78MB、SHA-256 `873408295f79d0d5…ef94ab`)を作成。
+- 未完: PDF の Rust 化(pdf-parse は残る)、他の core の移植、WASM を使う .vsix を実際にインストールしての確認(試験は開発版の読み込みのみ)。
+### English
+- docx in `extract.ts` now uses the Rust crate `maid_core` (`rust/`, WASM; generated files committed under `wasm/`) instead of mammoth, which is removed. The wasm-bindgen failure was fixed by pinning the crate to `=0.2.126` (same as the CLI).
+- `cargo audit` flagged quick-xml 0.36.2 (RUSTSEC-2026-0194/0195, memory exhaustion) → upgraded to 0.41 and adapted to its new API (entity references arrive as separate events), with a test keeping `&amp; &lt; &#x…;`. Re-audit: no vulnerabilities.
+- Measured: `cargo test` 3, `npm test` 23 (including docx via Rust and rejecting bad input), real VS Code 7 all pass. Built .vsix 0.2.1 (8.78 MB, SHA-256 `873408295f79d0d5…ef94ab`).
+- Not done: PDF in Rust (pdf-parse remains), porting the rest of core, and installing the 0.2.1 .vsix to confirm WASM loads there (tests load the dev build only).
+
+### 再開メッセージ(引っ越し用) / Resume message
+- 日本語: maid-cafe-vsc は 0.2.1(docx=Rust WASM)まで push 済み。次は ①PDF を Rust(lopdf 等)へ、②.vsix をインストールして WASM 読み込み確認、③他の core の移植。ビルド: `cd rust && cargo build --release --target wasm32-unknown-unknown && wasm-bindgen --target nodejs --out-dir ../wasm target/wasm32-unknown-unknown/release/maid_core.wasm`。cargo は `~/.cargo/bin`。VPS は ssh Host `conoha` の `/var/www/maid-cafe-download/vsc/`。GitHub Release は v0.2.0 のみ(0.2.1 は未作成=本人確認が必要)。
+- English: maid-cafe-vsc is pushed through 0.2.1 (docx via Rust WASM). Next: (1) PDF in Rust (lopdf etc.), (2) install the .vsix and confirm WASM loads, (3) port the rest of core. Build: see command above; cargo lives in `~/.cargo/bin`. VPS: ssh Host `conoha`, `/var/www/maid-cafe-download/vsc/`. Only Release v0.2.0 exists (0.2.1 needs the owner's confirmation).

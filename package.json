@@ -2,7 +2,7 @@
   "name": "maid-cafe-vsc",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "aon-co-jp",
   "license": "MIT",
   "engines": {
@@ -398,7 +398,6 @@
     "typescript": "^5.6.0"
   },
   "dependencies": {
-    "mammoth": "^1.13.0",
     "pdf-parse": "^1.1.1"
   },
   "repository": {

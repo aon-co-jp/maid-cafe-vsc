@@ -4,3 +4,4 @@ test/**
 .tmp-*
 **/*.map
 tsconfig.json
+rust/**
