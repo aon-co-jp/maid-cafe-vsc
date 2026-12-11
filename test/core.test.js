@@ -299,3 +299,10 @@ test('docx is read by the Rust (WASM) core', async () => {
   assert.match(await extractText('spec.docx', bytes), /FastAPI/);
   await assert.rejects(extractText('bad.docx', Buffer.from('not a zip')));
 });
+
+test('PDF is read by the Rust (WASM) core', async () => {
+  const w = require('../wasm/maid_core');
+  const bytes = require('node:fs').readFileSync(require('node:path').join(__dirname, 'vscode/fixture/spec.pdf'));
+  assert.match(w.pdf_text(bytes), /Rust engineer/);
+  assert.throws(() => w.pdf_text(Buffer.from('not a pdf')));
+});
