@@ -176,3 +176,8 @@ Purpose, rules and open items as above: pure logic lives in `src/core/`; no new 
 ### 再開メッセージ(引っ越し用) / Resume message
 - 日本語: maid-cafe-vsc は 0.2.1(docx=Rust WASM)まで push 済み。次は ①PDF を Rust(lopdf 等)へ、②.vsix をインストールして WASM 読み込み確認、③他の core の移植。ビルド: `cd rust && cargo build --release --target wasm32-unknown-unknown && wasm-bindgen --target nodejs --out-dir ../wasm target/wasm32-unknown-unknown/release/maid_core.wasm`。cargo は `~/.cargo/bin`。VPS は ssh Host `conoha` の `/var/www/maid-cafe-download/vsc/`。GitHub Release は v0.2.0 のみ(0.2.1 は未作成=本人確認が必要)。
 - English: maid-cafe-vsc is pushed through 0.2.1 (docx via Rust WASM). Next: (1) PDF in Rust (lopdf etc.), (2) install the .vsix and confirm WASM loads, (3) port the rest of core. Build: see command above; cargo lives in `~/.cargo/bin`. VPS: ssh Host `conoha`, `/var/www/maid-cafe-download/vsc/`. Only Release v0.2.0 exists (0.2.1 needs the owner's confirmation).
+
+## 2026-12-12(2) .vsix 0.2.1 の展開後の読み込み確認 / Packaged 0.2.1 verified
+- 日本語: 0.2.1 の .vsix を展開し、その `out/core/extract.js` から Node で docx(Rust WASM)と PDF(pdf-parse の子プロセス)を読んだ。docx は本文が取れ、PDF も取れた(実測)。これで「.vsix 内で WASM が読めるか」は確認済み。残り: 実際に VS Code へインストールしての操作、PDF の Rust 化、他の core の移植。
+- English: Unpacked the 0.2.1 .vsix and ran its `out/core/extract.js` in Node: docx (Rust WASM) and PDF (pdf-parse child process) both extract text (measured). So WASM loading inside the packaged .vsix is confirmed. Remaining: installing it in VS Code and using it, PDF in Rust, porting the rest of core.
+- 再開 / Resume: next = PDF in Rust (lopdf etc.) behind the same `extractText` API; keep OCR image extraction (`core/ocr.ts`) in TS until ported.
