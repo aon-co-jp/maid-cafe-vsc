@@ -31,7 +31,7 @@ export async function extractText(name: string, bytes: Uint8Array, ocr?: OcrFn):
     let parseErr: Error | undefined;
     try {
       try {
-        text = pdfText(buf); // Rust (WASM) を先に使う
+        text = fixCjkRadicals(pdfText(buf)); // Rust (WASM) を先に使う
       } catch {
         text = '';
       }
@@ -57,4 +57,9 @@ function pdfInChild(buf: Buffer): Promise<string> {
     });
     child.stdin?.end(buf);
   });
+}
+
+/** PDF のフォントが康熙部首(⽂ U+2F42 など)で文字を返すことがある。NFKC で本来の漢字(文)に直す。部首の範囲だけ変換し、他は触らない。 */
+export function fixCjkRadicals(s: string): string {
+  return s.replace(/[⺀-⿟]/g, (c) => c.normalize('NFKC'));
 }

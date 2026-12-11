@@ -306,3 +306,12 @@ test('PDF is read by the Rust (WASM) core', async () => {
   assert.match(w.pdf_text(bytes), /Rust engineer/);
   assert.throws(() => w.pdf_text(Buffer.from('not a pdf')));
 });
+
+test('Japanese PDF: Rust reads it and Kangxi radicals are normalised', () => {
+  const { fixCjkRadicals } = require('../out/core/extract');
+  const w = require('../wasm/maid_core');
+  const t = fixCjkRadicals(w.pdf_text(require('node:fs').readFileSync(require('node:path').join(__dirname, 'vscode/fixture/spec-ja.pdf'))));
+  assert.match(t, /案件概要/);
+  assert.match(t, /注文システム/);
+  assert.strictEqual(fixCjkRadicals('注⽂ ｱ'), '注文 ｱ');
+});
