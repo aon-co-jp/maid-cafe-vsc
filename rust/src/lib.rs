@@ -23,7 +23,16 @@ pub fn docx_to_text(bytes: &[u8]) -> Result<String, String> {
             Ok(Event::End(e)) if e.name().as_ref() == b"w:p" => out.push('\n'),
             Ok(Event::Empty(e)) if matches!(e.name().as_ref(), b"w:tab") => out.push('\t'),
             Ok(Event::Empty(e)) if matches!(e.name().as_ref(), b"w:br") => out.push('\n'),
-            Ok(Event::Text(t)) if in_t => out.push_str(&t.unescape().map_err(|e| e.to_string())?),
+            Ok(Event::Text(t)) if in_t => out.push_str(&t.decode().map_err(|e| e.to_string())?),
+            // quick-xml 0.38 以降、&amp; などは別イベントで届く
+            Ok(Event::GeneralRef(r)) if in_t => {
+                if let Some(c) = r.resolve_char_ref().map_err(|e| e.to_string())? {
+                    out.push(c);
+                } else {
+                    let name = r.decode().map_err(|e| e.to_string())?;
+                    out.push_str(quick_xml::escape::resolve_predefined_entity(&name).ok_or("unknown entity")?);
+                }
+            }
             Ok(Event::Eof) => break,
             Err(e) => return Err(format!("xml: {e}")),
             _ => {}
@@ -50,5 +59,18 @@ mod tests {
         let t = docx_to_text(&b).unwrap();
         assert!(!t.trim().is_empty());
         println!("{t}");
+    }
+}
+
+#[cfg(test)]
+mod entity_tests {
+    use std::io::Write;
+    #[test]
+    fn keeps_entities() {
+        let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        z.start_file("word/document.xml", zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(b"<w:p><w:r><w:t>A &amp; B &lt;C&gt; &#x3042;</w:t></w:r></w:p>").unwrap();
+        let b = z.finish().unwrap().into_inner();
+        assert_eq!(super::docx_to_text(&b).unwrap(), "A & B <C> \u{3042}\n");
     }
 }

@@ -1,9 +1,10 @@
-/** 取り込むファイルから文章を取り出す(md/txt/docx/pdf)。純粋な Node ライブラリのみ(mammoth=BSD-2、pdf-parse=MIT)。 */
+/** 取り込むファイルから文章を取り出す(md/txt/docx/pdf)。docx は Rust(WASM、wasm/)、PDF は pdf-parse(MIT)。 */
 import { execFile } from 'node:child_process';
 import * as path from 'node:path';
 import { extractPdfImages, PdfImage } from './ocr';
+
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const mammoth: { extractRawText(i: { buffer: Buffer }): Promise<{ value: string }> } = require('mammoth');
+const { docx_text: docxText }: { docx_text(b: Uint8Array): string } = require('../../wasm/maid_core');
 
 export type FileKind = 'text' | 'docx' | 'pdf' | 'unsupported';
 
@@ -24,7 +25,7 @@ export async function extractText(name: string, bytes: Uint8Array, ocr?: OcrFn):
   const kind = fileKind(name);
   const buf = Buffer.from(bytes);
   if (kind === 'text') return buf.toString('utf8');
-  if (kind === 'docx') return (await mammoth.extractRawText({ buffer: buf })).value;
+  if (kind === 'docx') return docxText(buf);
   if (kind === 'pdf') {
     let text = '';
     let parseErr: Error | undefined;

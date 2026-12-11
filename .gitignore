@@ -8,4 +8,3 @@ out-test/
 test/vscode/fixture/.maid-cafe/
 
 rust/target/
-wasm/

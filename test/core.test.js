@@ -292,3 +292,10 @@ test('splitSentences splits per sentence and keeps decimals', () => {
   assert.deepEqual(splitSentences('サーバーを再起動して。ログを確認して。'), ['サーバーを再起動して。', 'ログを確認して。']);
   assert.deepEqual(splitSentences('no end'), ['no end']);
 });
+
+test('docx is read by the Rust (WASM) core', async () => {
+  const { extractText } = require('../out/core/extract');
+  const bytes = require('node:fs').readFileSync(require('node:path').join(__dirname, 'vscode/fixture/spec.docx'));
+  assert.match(await extractText('spec.docx', bytes), /FastAPI/);
+  await assert.rejects(extractText('bad.docx', Buffer.from('not a zip')));
+});
