@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { extractPdfImages, PdfImage } from './ocr';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { docx_text: docxText }: { docx_text(b: Uint8Array): string } = require('../../wasm/maid_core');
+const { docx_text: docxText, pdf_text: pdfText }: { docx_text(b: Uint8Array): string; pdf_text(b: Uint8Array): string } = require('../../wasm/maid_core');
 
 export type FileKind = 'text' | 'docx' | 'pdf' | 'unsupported';
 
@@ -30,7 +30,12 @@ export async function extractText(name: string, bytes: Uint8Array, ocr?: OcrFn):
     let text = '';
     let parseErr: Error | undefined;
     try {
-      text = await pdfInChild(buf);
+      try {
+        text = pdfText(buf); // Rust (WASM) を先に使う
+      } catch {
+        text = '';
+      }
+      if (!text.trim()) text = await pdfInChild(buf); // 読めなければ従来の pdf-parse(別プロセス)
     } catch (e) {
       parseErr = e as Error;
     }

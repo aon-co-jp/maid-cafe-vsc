@@ -122,3 +122,10 @@
 - 日本語: 0.2.1 の .vsix を展開し、その `out/core/extract.js` から Node で docx(Rust WASM)と PDF(pdf-parse の子プロセス)を読んだ。docx は本文が取れ、PDF も取れた(実測)。これで「.vsix 内で WASM が読めるか」は確認済み。残り: 実際に VS Code へインストールしての操作、PDF の Rust 化、他の core の移植。
 - English: Unpacked the 0.2.1 .vsix and ran its `out/core/extract.js` in Node: docx (Rust WASM) and PDF (pdf-parse child process) both extract text (measured). So WASM loading inside the packaged .vsix is confirmed. Remaining: installing it in VS Code and using it, PDF in Rust, porting the rest of core.
 - 再開 / Resume: next = PDF in Rust (lopdf etc.) behind the same `extractText` API; keep OCR image extraction (`core/ocr.ts`) in TS until ported.
+
+## 2026-12-12(3) PDF も Rust(WASM)で先に読む・0.2.2 / PDF now read by Rust (WASM) first, 0.2.2
+- 日本語: crate に `pdf_to_text`(pdf-extract 0.12、WASM)を追加。`extractText` は PDF をまず Rust で読み、失敗または空なら従来の pdf-parse(別プロセス)、それでも空なら OCR の順。実測: 実 spec.pdf の本文取得、壊れた入力4種(非PDF・半分に切断・空・バイト破損)は例外で拒否され、その後も同じモジュールが正常に動く。`cargo audit`: 脆弱性なし(ttf-parser が「メンテ終了」の警告1件のみ)。`npm test` 24件、実 VS Code 7件、`cargo test` 成功。.vsix 0.2.2 の SHA-256 先頭 `33df92020a612d57`。
+- **未確認・制限**: 日本語など CJK フォントの PDF での読み取り品質(試験用 PDF は英語のみ)、Rust が読めなかった場合の pdf-parse は依存に残っている(CJK で問題なしと確認できたら外す)。
+- English: Added `pdf_to_text` (pdf-extract 0.12, WASM). `extractText` reads PDFs with Rust first, then falls back to pdf-parse (child process) if it fails or is empty, then OCR. Measured: the real spec.pdf is read; four broken inputs (non-PDF, truncated, empty, corrupted bytes) are rejected with exceptions and the module keeps working afterwards. `cargo audit`: no vulnerabilities (one "unmaintained" warning for ttf-parser). 24 `npm test`, 7 real VS Code, `cargo test` pass. .vsix 0.2.2 SHA-256 prefix `33df92020a612d57`.
+- **Unverified / limits**: reading quality on CJK-font PDFs (the fixture is English only); pdf-parse stays as a fallback dependency (remove it once CJK is confirmed fine).
+- 再開 / Resume: next = confirm CJK PDF quality (need a Japanese PDF), then drop pdf-parse; then port other core pieces (project.ts redaction, translate.ts) to Rust.

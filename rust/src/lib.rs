@@ -74,3 +74,25 @@ mod entity_tests {
         assert_eq!(super::docx_to_text(&b).unwrap(), "A & B <C> \u{3042}\n");
     }
 }
+
+/// PDF から文章を取り出す(文字が無ければ空文字。OCR は呼び出し側)。
+pub fn pdf_to_text(bytes: &[u8]) -> Result<String, String> {
+    pdf_extract::extract_text_from_mem(bytes).map_err(|e| format!("pdf: {e}"))
+}
+
+#[wasm_bindgen]
+pub fn pdf_text(bytes: &[u8]) -> Result<String, JsError> {
+    pdf_to_text(bytes).map_err(|e| JsError::new(&e))
+}
+
+#[cfg(test)]
+mod pdf_tests {
+    #[test]
+    fn reads_fixture_pdf_and_rejects_garbage() {
+        let b = std::fs::read("../test/vscode/fixture/spec.pdf").unwrap();
+        let t = super::pdf_to_text(&b).unwrap();
+        println!("PDF: {t:?}");
+        assert!(!t.trim().is_empty());
+        assert!(super::pdf_to_text(b"not a pdf").is_err());
+    }
+}
